@@ -5,7 +5,7 @@ import { supabase } from '../supabaseClient';
 
 export default function AuthScreen({ initialMode = 'login', onViewChange }) {
   const [mode, setMode] = useState(initialMode); // 'login', 'signup', 'forgot'
-  const { login, signup, resetPassword, authError, clearError, forceAuth } = useAuth();
+  const { login, signup, googleLogin, loginGuest, resetPassword, authError, clearError, forceAuth } = useAuth();
   
   // Local validation, feedback, and loading states to guarantee no UI freezes
   const [localError, setLocalError] = useState('');
@@ -64,17 +64,20 @@ export default function AuthScreen({ initialMode = 'login', onViewChange }) {
     setLocalError('');
     setLocalLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.origin
-        }
-      });
-      if (error) throw error;
+      const result = await googleLogin();
+      if (!result.success) {
+        setLocalError(result.error || "An error occurred during Google authentication.");
+      }
     } catch (err) {
-      setLocalLoading(false);
       setLocalError(err.message || "An error occurred during Google authentication.");
+    } finally {
+      setLocalLoading(false);
     }
+  };
+
+  // Guest Mode Handler
+  const handleGuestLogin = () => {
+    loginGuest();
   };
 
   // Mode Switch Helper
@@ -502,11 +505,22 @@ export default function AuthScreen({ initialMode = 'login', onViewChange }) {
               </button>
 
               {/* Redirect Footer */}
-              <div className="mt-6 pt-4 border-t border-slate-800 text-center text-xs text-slate-400">
-                <span>Don't have an account?</span>
-                <button type="button" className="text-indigo-400 hover:text-indigo-300 font-bold ml-1 hover:underline" onClick={() => handleSwitchMode('signup')}>
-                  Sign Up
-                </button>
+              <div className="mt-6 pt-4 border-t border-slate-800 flex flex-col gap-3 text-center text-xs text-slate-400">
+                <div>
+                  <span>Don't have an account?</span>
+                  <button type="button" className="text-indigo-400 hover:text-indigo-300 font-bold ml-1 hover:underline" onClick={() => handleSwitchMode('signup')}>
+                    Sign Up
+                  </button>
+                </div>
+                <div>
+                  <button 
+                    type="button" 
+                    className="text-slate-400 hover:text-white text-xs underline underline-offset-4 cursor-pointer transition-colors"
+                    onClick={handleGuestLogin}
+                  >
+                    ⚡ Or explore immediately in Guest Demo Mode →
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -706,11 +720,22 @@ export default function AuthScreen({ initialMode = 'login', onViewChange }) {
               </button>
 
               {/* Redirect Footer */}
-              <div className="mt-6 pt-4 border-t border-slate-800 text-center text-xs text-slate-400">
-                <span>Already have an account?</span>
-                <button type="button" className="text-indigo-400 hover:text-indigo-300 font-bold ml-1 hover:underline" onClick={() => handleSwitchMode('login')}>
-                  Log In
-                </button>
+              <div className="mt-6 pt-4 border-t border-slate-800 flex flex-col gap-3 text-center text-xs text-slate-400">
+                <div>
+                  <span>Already have an account?</span>
+                  <button type="button" className="text-indigo-400 hover:text-indigo-300 font-bold ml-1 hover:underline" onClick={() => handleSwitchMode('login')}>
+                    Log In
+                  </button>
+                </div>
+                <div>
+                  <button 
+                    type="button" 
+                    className="text-slate-400 hover:text-white text-xs underline underline-offset-4 cursor-pointer transition-colors"
+                    onClick={handleGuestLogin}
+                  >
+                    ⚡ Or explore immediately in Guest Demo Mode →
+                  </button>
+                </div>
               </div>
             </div>
           )}

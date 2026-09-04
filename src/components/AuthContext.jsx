@@ -60,6 +60,29 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  // Helper to format authentication errors nicely
+  const formatAuthError = (err) => {
+    const msg = err?.message || (typeof err === 'string' ? err : 'An authentication error occurred.');
+    if (msg.toLowerCase().includes('failed to fetch') || msg.toLowerCase().includes('networkerror')) {
+      return 'Unable to connect to Supabase. Please ensure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are properly configured in Vercel environment variables.';
+    }
+    return msg;
+  };
+
+  // Guest / Demo login helper
+  const loginGuest = () => {
+    const guestUser = {
+      id: 'guest-' + Math.random().toString(36).substring(2, 9),
+      name: 'Guest Scholar',
+      email: 'guest@fabulous.ai',
+      isGuest: true
+    };
+    setUser(guestUser);
+    setIsAuthenticated(true);
+    setAuthError(null);
+    return { success: true };
+  };
+
   // Sign In implementation using Supabase Auth
   const login = async (email, password, rememberMe) => {
     setLoading(true);
@@ -99,8 +122,9 @@ export function AuthProvider({ children }) {
       setIsAuthenticated(true);
       return { success: true };
     } catch (err) {
-      setAuthError(err.message || "An authentication error occurred.");
-      return { success: false, error: err.message };
+      const formatted = formatAuthError(err);
+      setAuthError(formatted);
+      return { success: false, error: formatted };
     } finally {
       setLoading(false);
     }
@@ -165,8 +189,9 @@ export function AuthProvider({ children }) {
       }
       return { success: true };
     } catch (err) {
-      setAuthError(err.message || "A registration error occurred.");
-      return { success: false, error: err.message };
+      const formatted = formatAuthError(err);
+      setAuthError(formatted);
+      return { success: false, error: formatted };
     } finally {
       setLoading(false);
     }
@@ -186,8 +211,9 @@ export function AuthProvider({ children }) {
       if (error) throw error;
       return { success: true };
     } catch (err) {
-      setAuthError("Google authentication failed. Please try again.");
-      return { success: false, error: err.message };
+      const formatted = formatAuthError(err);
+      setAuthError(formatted);
+      return { success: false, error: formatted };
     } finally {
       setLoading(false);
     }
@@ -294,6 +320,7 @@ export function AuthProvider({ children }) {
         signup, 
         logout, 
         googleLogin, 
+        loginGuest,
         resetPassword,
         updateProfile,
         updatePassword,
